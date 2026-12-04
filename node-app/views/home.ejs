@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CoopTrack — Farmer access</title>
+    <style>
+      body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; background: #f4f1e8; color: #1c2416; }
+      header { background: #1b5e20; color: #f4f1e8; padding: 1rem 1.5rem; }
+      main { max-width: 900px; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+      .notice, .rule { padding: .75rem 1rem; background: #e7f0e4; }
+      .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+      form { display: grid; align-content: start; gap: .55rem; background: white; padding: 1rem; }
+      label { display: grid; gap: .2rem; }
+      input, button { font: inherit; padding: .45rem .55rem; }
+      button { background: #1b5e20; color: white; border: 0; cursor: pointer; }
+      .links { margin-top: 1.5rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>CoopTrack</h1>
+      <p><%= cooperative %> · farmer access</p>
+    </header>
+    <main>
+      <% if (notice) { %><p class="notice"><%= notice %></p><% } %>
+      <p class="rule">Create an account to manage your farmer profile and view your delivery records, amounts owed, and price history for crops in your deliveries. New farmer registrations remain pending until staff approve them.</p>
+      <section class="forms">
+        <form method="post" action="/auth/signup" autocomplete="on">
+          <h2>Farmer signup</h2>
+          <label>Membership number<input name="member_no" maxlength="16" required></label>
+          <label>Full name<input name="full_name" maxlength="120" required></label>
+          <label>Phone<input name="phone" maxlength="16" required></label>
+          <label>Sector<input name="sector" maxlength="40" required></label>
+          <label>Village<input name="village" maxlength="40" required></label>
+          <label>Password (at least 12 characters)<input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+          <button type="submit">Create farmer account</button>
+        </form>
+        <form method="post" action="/auth/login" autocomplete="on">
+          <h2>Farmer login</h2>
+          <label>Membership number<input name="member_no" maxlength="16" required></label>
+          <label>Password<input type="password" name="password" minlength="12" maxlength="128" autocomplete="current-password" required></label>
+          <button type="submit">Sign in</button>
+        </form>
+      </section>
+      <p class="links"><a href="/staff/login">Cooperative staff sign in</a></p>
+    </main>
+  </body>
+</html>

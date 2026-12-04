@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= cooperative %> — CoopTrack</title>
+    <style>
+      :root { color-scheme: light; }
+      body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; background: #f4f1e8; color: #1c2416; }
+      header { background: #1b5e20; color: #f4f1e8; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+      header p { margin: .35rem 0 0; }
+      .logout-form { margin: 0; padding: 0; background: transparent; }
+      .logout-form button { padding: .5rem .75rem; }
+      main { max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+      .notice, .rule { padding: .75rem 1rem; background: #e7f0e4; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
+      .card, form, table { background: white; }
+      .card { padding: .9rem 1rem; border-top: 4px solid #1b5e20; }
+      h2 { font-size: 1.15rem; margin-top: 1.4rem; }
+      form { display: grid; gap: .45rem; padding: .9rem 1rem; margin-bottom: .8rem; }
+      label { display: grid; gap: .2rem; }
+      input, select, button { font: inherit; padding: .4rem .5rem; }
+      button { background: #1b5e20; color: white; border: 0; cursor: pointer; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+      th { background: #e7f0e4; }
+      .table-wrap { overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>CoopTrack</h1>
+        <p><%= cooperative %> · collection records</p>
+      </div>
+      <form class="logout-form" method="post" action="/staff/logout">
+        <button type="submit">Sign out</button>
+      </form>
+    </header>
+    <main>
+      <% if (notice) { %><p class="notice"><%= notice %></p><% } %>
+      <p class="rule">The clerk records the weight only. CoopTrack calculates the amount using the price published for that crop and delivery date.</p>
+      <section class="cards">
+        <% for (const crop of crops) { %>
+          <article class="card">
+            <strong><%= crop %> — today's price</strong>
+            <p><%= todayPrices[crop] ? `${todayPrices[crop]} RWF/kg` : "Not posted yet" %></p>
+          </article>
+        <% } %>
+        <article class="card">
+          <strong>Active members</strong>
+          <p><%= farmers.length %></p>
+        </article>
+      </section>
+
+      <h2>Publish a daily price</h2>
+      <form method="post" action="/ui/prices" autocomplete="off">
+        <label>Crop
+          <select name="crop" required>
+            <% for (const crop of crops) { %>
+              <option value="<%= crop %>" <%= crop === defaultCrop ? "selected" : "" %>><%= crop %></option>
+            <% } %>
+          </select>
+        </label>
+        <label>Price per kg (RWF)<input name="price_per_kg" inputmode="decimal" required></label>
+        <label>Date<input type="date" name="effective_date" value="<%= today %>" required></label>
+        <label>Published by<input name="set_by" maxlength="80" required></label>
+        <label>Note<input name="notes" maxlength="255"></label>
+        <button type="submit">Publish price</button>
+      </form>
+
+      <h2>Record a delivery</h2>
+      <form method="post" action="/ui/deliveries" autocomplete="off">
+        <label>Crop
+          <select name="crop" required>
+            <% for (const crop of crops) { %>
+              <option value="<%= crop %>" <%= crop === defaultCrop ? "selected" : "" %>><%= crop %></option>
+            <% } %>
+          </select>
+        </label>
+        <label>Membership number<input name="member_no" maxlength="16" required></label>
+        <label>Weight (kg)<input name="weight_kg" inputmode="decimal" required></label>
+        <label>Delivery date<input type="date" name="delivered_on" value="<%= today %>" required></label>
+        <label>Recorded by<input name="recorded_by" maxlength="80" required></label>
+        <button type="submit">Save delivery</button>
+      </form>
+
+      <h2>Register a farmer</h2>
+      <form method="post" action="/ui/farmers" autocomplete="off">
+        <label>Membership number<input name="member_no" maxlength="16" required></label>
+        <label>Full name<input name="full_name" maxlength="120" required></label>
+        <label>Phone<input name="phone" required></label>
+        <label>Sector<input name="sector" maxlength="40" required></label>
+        <label>Village<input name="village" maxlength="40" required></label>
+        <button type="submit">Register farmer</button>
+      </form>
+
+      <h2>Pending farmer accounts</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Member</th><th>Name</th><th>Phone</th><th>Sector</th><th>Village</th><th>Registered</th><th>Review</th></tr></thead>
+          <tbody>
+            <% for (const farmer of pendingFarmers) { %>
+              <tr>
+                <td><%= farmer.member_no %></td><td><%= farmer.full_name %></td><td><%= farmer.phone %></td>
+                <td><%= farmer.sector %></td><td><%= farmer.village %></td><td><%= farmer.registered_on %></td>
+                <td><form method="post" action="/ui/farmers/<%= farmer.id %>/approve"><button type="submit">Approve</button></form></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Recent prices</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Crop</th><th>Date</th><th>RWF/kg</th><th>Published by</th><th>Note</th></tr></thead>
+          <tbody>
+            <% for (const price of prices) { %>
+              <tr><td><%= price.crop %></td><td><%= price.effective_date %></td><td><%= price.price_per_kg %></td><td><%= price.set_by %></td><td><%= price.notes ?? "" %></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Recent deliveries</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Crop</th><th>Member</th><th>Name</th><th>Kg</th><th>Price</th><th>Amount (RWF)</th><th>Clerk</th></tr></thead>
+          <tbody>
+            <% for (const item of deliveries) { %>
+              <tr><td><%= item.delivered_on %></td><td><%= item.crop %></td><td><%= item.member_no %></td><td><%= item.full_name %></td><td><%= item.weight_kg %></td><td><%= item.price_per_kg %></td><td><%= item.amount_rwf %></td><td><%= item.recorded_by %></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Members</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Member</th><th>Name</th><th>Phone</th><th>Sector</th><th>Village</th><th>Statement</th></tr></thead>
+          <tbody>
+            <% for (const farmer of farmers) { %>
+              <tr><td><%= farmer.member_no %></td><td><%= farmer.full_name %></td><td><%= farmer.phone %></td><td><%= farmer.sector %></td><td><%= farmer.village %></td><td><a href="/api/farmers/<%= farmer.id %>/statement">Open</a></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>

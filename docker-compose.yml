@@ -1,0 +1,46 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: cooptrack
+      MARIADB_USER: cooptrack
+      MARIADB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - cooptrack_mysql:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  app:
+    build:
+      context: ./node-app
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: cooptrack
+      DB_USER: cooptrack
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      CLERK_TOKEN: ${CLERK_TOKEN:?Set CLERK_TOKEN in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOP_NAME: ${COOP_NAME:-Musanze Potato Growers Cooperative}
+      CROP_NAME: ${CROP_NAME:-Irish potato}
+      CROPS: ${CROPS:-Irish potato,maize,coffee}
+      MAX_WEIGHT_KG: ${MAX_WEIGHT_KG:-5000}
+    ports:
+      - "8081:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  cooptrack_mysql:

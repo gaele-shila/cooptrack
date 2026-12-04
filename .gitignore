@@ -1,0 +1,4 @@
+.env
+node-app/node_modules/
+node-app/.env
+npm-debug.log*
