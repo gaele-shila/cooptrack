@@ -2,3 +2,5 @@
 node-app/node_modules/
 node-app/.env
 npm-debug.log*
+/kubectl
+/minikube-linux-amd64
