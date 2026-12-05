@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cooptrack-app
+  namespace: cooptrack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cooptrack-app
+  template:
+    metadata:
+      labels:
+        app: cooptrack-app
+    spec:
+      containers:
+        - name: cooptrack-app
+          image: shilaishimwe/cooptrack-app:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+
+          envFrom:
+            - configMapRef:
+                name: cooptrack-config
+
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cooptrack-secret
+                  key: DB_PASSWORD
+
+            - name: CLERK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: cooptrack-secret
+                  key: CLERK_TOKEN
+
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cooptrack-secret
+                  key: SESSION_SECRET
+
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 15

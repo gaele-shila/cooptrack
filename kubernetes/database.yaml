@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cooptrack-db
+  namespace: cooptrack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cooptrack-db
+  template:
+    metadata:
+      labels:
+        app: cooptrack-db
+    spec:
+      containers:
+        - name: mariadb
+          image: mariadb:10.11
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cooptrack-secret
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_DATABASE
+              value: "cooptrack"
+            - name: MYSQL_USER
+              value: "cooptrack"
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cooptrack-secret
+                  key: MYSQL_PASSWORD
+          volumeMounts:
+            - name: database-storage
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mariadb-admin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mariadb-admin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"
+            initialDelaySeconds: 30
+            periodSeconds: 20
+      volumes:
+        - name: database-storage
+          persistentVolumeClaim:
+            claimName: cooptrack-db-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: cooptrack
+spec:
+  selector:
+    app: cooptrack-db
+  ports:
+    - port: 3306
+      targetPort: 3306
+  type: ClusterIP

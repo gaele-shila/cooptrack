@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cooptrack-config
+  namespace: cooptrack
+data:
+  HOST: "0.0.0.0"
+  PORT: "3000"
+  DB_HOST: "db"
+  DB_PORT: "3306"
+  DB_NAME: "cooptrack"
+  DB_USER: "cooptrack"
+  NODE_ENV: "production"
